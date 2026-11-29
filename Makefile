@@ -6,8 +6,8 @@ UV ?= uv
 help: ## Muestra esta ayuda
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
 
-setup: ## Instala todo en .venv con uv (fase 1 + RAG + agente + dev)
-	$(UV) sync --extra train --extra rag --extra agent
+setup: ## Instala todo en .venv con uv (modelo + RAG + figuras)
+	$(UV) sync --extra llm --extra rag --extra viz
 
 setup-min: ## Instala solo lo necesario para la API y los tests
 	$(UV) sync
@@ -27,13 +27,15 @@ format: ## Formatea el código con ruff
 	$(UV) run ruff check --fix .
 
 check-gpu: ## Diagnóstico de GPU y librerías
-	$(UV) run arca-check-gpu
+	$(UV) run python -m smoke.check_gpu
 
+# El GRPO viene de la fase ARCA: necesita trl y peft, que ya no estan declarados
+# en pyproject.toml. Instalalos aparte si quieres volver a entrenar.
 smoke: ## Entrenamiento GRPO de prueba en GPU (10-15 min)
-	$(UV) run arca-smoke
+	$(UV) run python -m smoke.smoke_grpo
 
 smoke-dry: ## Prueba de instalación en CPU con un modelo diminuto (~1 min)
-	$(UV) run arca-smoke --dry-run
+	$(UV) run python -m smoke.smoke_grpo --dry-run
 
 api: ## Levanta la API en local con recarga automática
 	$(UV) run uvicorn api.app:app --host 0.0.0.0 --port 8000 --reload

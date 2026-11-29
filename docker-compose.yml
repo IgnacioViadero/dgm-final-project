@@ -43,11 +43,11 @@ services:
 
   check-gpu:
     <<: *arca
-    command: arca-check-gpu
+    command: python -m smoke.check_gpu
 
   smoke:
     <<: *arca
-    command: arca-smoke
+    command: python -m smoke.smoke_grpo
 
   train:
     <<: *arca
@@ -57,7 +57,7 @@ services:
 
   chat-api:
     <<: *arca
-    command: uvicorn api.main:app --host 0.0.0.0 --port 8000
+    command: uvicorn api.app:app --host 0.0.0.0 --port 8000
     ports:
       - "${CHAT_API_PORT:-8001}:8000"
 
