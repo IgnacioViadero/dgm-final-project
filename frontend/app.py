@@ -138,8 +138,8 @@ def tabla(columnas: list[str], filas: list[list[str]]) -> None:
     st.markdown(f"{cabecera}\n{separador}\n{cuerpo}")
 
 
-t_fund, t_arq, t_datos, t_res, t_chat = st.tabs(
-    ["Fundamentos", "Arquitectura", "Datos", "Resultados", "Chatbot"]
+t_fund, t_datos, t_arq, t_res, t_chat = st.tabs(
+    ["Fundamentos", "Datos", "Arquitectura", "Resultados", "Chatbot"]
 )
 
 # ------------------------------------------------------------------ fundamentos
