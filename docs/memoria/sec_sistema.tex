@@ -1,0 +1,62 @@
+\section{Dise\~no del sistema y decisiones de arquitectura}
+\label{sec:sistema}
+
+El sistema se organiza en tres capas, que la figura~\ref{fig:arquitectura}
+compara con la arquitectura de ARCA. La primera es el \textbf{router}, un
+clasificador que recibe la pregunta y decide cu\'al de los tres agentes debe
+atenderla: se llama una vez al modelo con la lista de agentes y se le pide el
+nombre del elegido en JSON. Si esa respuesta no se puede interpretar, se
+recurre a un agente por defecto en lugar de fallar.
+
+La segunda capa son los \textbf{especialistas}. Un especialista es un agente
+dedicado a una clase de pregunta, con sus propias herramientas y reglas de uso.
+Los tres son instancias del mismo bucle ReAct, que alterna razonamiento y
+llamadas a herramientas hasta dar una respuesta final, y solo se distinguen en
+qu\'e herramientas tienen y qu\'e dice su \emph{prompt} de sistema. Comparten una
+instancia del modelo, as\'i que a\~nadir un agente no consume m\'as GPU.
+
+La tercera capa son las herramientas, que llaman a \texttt{credit\_math}, el
+m\'odulo con las f\'ormulas financieras del dominio: la cuota por el sistema de
+amortizaci\'on franc\'es, el coste total, la TAE y el ratio de endeudamiento. Es
+c\'odigo Python puro y coincide con los 600 problemas del conjunto de datos en el
+100 \% de los casos.
+
+\input{fig_arquitectura}
+
+\paragraph{Los tres especialistas.} El agente de \textbf{cuota y TAE} atiende las
+preguntas por el pago mensual o por la TAE, con cuatro herramientas: \texttt{calculate\_monthly\_payment} devuelve la cuota,
+\texttt{calculate\_apr} la TAE, \texttt{get\_euribor} consulta el Eur\'ibor a un
+plazo dado y \texttt{get\_variable\_rate} le suma un diferencial. El de
+\textbf{coste y ratio} atiende el coste total y el porcentaje de los ingresos
+comprometido, con \texttt{calculate\_total\_cost} y
+\texttt{calculate\_debt\_ratio}. Los dos devuelven un \'unico n\'umero con dos
+decimales. El \textbf{agente RAG} atiende las preguntas conceptuales y legales:
+busca los pasajes relevantes en una base de documentos normativos y responde a
+partir de ellos, citando sus fuentes.
+
+\paragraph{Argumentos obligatorios donde un valor por defecto mentir\'ia.} La
+\texttt{loan\_metrics} de ARCA calculaba las cuatro m\'etricas a la vez y muchos de
+sus siete argumentos eran opcionales. Si el modelo no le pasaba la comisi\'on de
+apertura, supon\'ia que val\'ia cero sin avisar y devolv\'ia una TAE incorrecta con
+apariencia de v\'alida. En las herramientas nuevas esos argumentos son
+obligatorios, y si falta uno no calculan nada: devuelven un error que indica qu\'e
+dato falta, y el modelo las vuelve a llamar con \'el.
+
+Cada herramienta devuelve adem\'as dos campos separados: en \texttt{result}, el
+n\'umero calculado, que es la respuesta, y en \texttt{inputs}, el eco de los
+argumentos recibidos, para comprobar con qu\'e datos se hizo la cuenta. As\'i la
+respuesta final se puede contrastar contra el resultado sin confundirlo con un
+dato de entrada. Las herramientas resuelven tambi\'en por dentro los pasos
+intermedios, en vez de encadenarlos el modelo, que es donde fallaba ARCA.
+
+\paragraph{Dos especialistas de c\'alculo y no cuatro.} Se consider\'o separar la
+cuota y la TAE en dos agentes y se descart\'o. Lo que tiene que acertar el sistema
+ya no es la aritm\'etica, sino el reparto, y cada agente a\~nadido introduce una
+clase m\'as en la decisi\'on del router, mientras que la cuota y la TAE comparten
+datos de entrada y herramientas. Es una decisi\'on de ingenier\'ia y no una
+medici\'on: no se midi\'o la degradaci\'on del router con cuatro agentes.
+
+\paragraph{Cerebro intercambiable y razonamiento expl\'icito apagado.} El mismo
+c\'odigo corre sobre el modelo local o sobre el servicio central, elegidos con una
+variable de entorno, lo que permite medir el efecto del tama\~no del modelo. El razonamiento expl\'icito va desactivado por defecto, porque
+no mejora el acierto y cuesta m\'as.

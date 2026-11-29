@@ -1,0 +1,80 @@
+% Figura 1: la arquitectura de ARCA frente a la del proyecto final.
+% Se dibuja con TikZ y no se incrusta como imagen, de modo que la letra
+% del esquema sea exactamente la del documento.
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+    font=\scriptsize,
+    caja/.style={draw, rounded corners=1.5pt, align=center,
+                 inner sep=2.4pt, minimum height=4mm},
+    agente/.style={caja, fill=black!5},
+    herr/.style={caja, draw=black!45, align=center, font=\tiny},
+    salida/.style={align=center, font=\tiny\bfseries, text=black!65},
+    flecha/.style={-{Latex[length=1.3mm]}, draw=black!55},
+    linea/.style={draw=black!55},
+  ]
+
+  % ------------------------------------------------ panel izquierdo: ARCA
+  \node[font=\small\bfseries] at (2.0,3.68) {ARCA};
+  \node[agente] (ag) at (2.0,3.10) {Agente};
+  \node[herr] (lm) at (2.0,2.30) {\texttt{loan\_metrics}};
+  \coordinate (cmp) at (2.0,1.86);
+  \node[salida] (sA) at (2.0,1.34)
+      {CUOTA, COSTE TOTAL,\\[1pt] TAE, RATIO};
+
+  \draw[flecha] (ag) -- (lm);
+  \draw[linea] (lm) -- (cmp);
+  \draw[linea] (cmp) -- (sA);
+
+  \node[font=\tiny, text=black!60, fill=white, inner sep=1pt] at (2.0,2.74)
+      {cerebro: Qwen3-1,7B (thinking)};
+  \node[font=\tiny, text=black!60, fill=white, inner sep=1pt] at (2.0,1.86)
+      {\texttt{credit\_math}};
+
+  % ------------------------------------------------ separador
+  \draw[draw=black!25] (4.35,1.04) -- (4.35,3.80);
+
+  % ------------------------------------------------ panel derecho: proyecto
+  \node[font=\small\bfseries] at (9.9,3.68) {Proyecto final};
+  \node[agente] (rt) at (9.9,3.10) {Router};
+  \node[font=\tiny, anchor=west, text=black!60] at (11.0,3.10)
+      {cerebro compartido: Qwen3-1,7B};
+
+  \node[agente] (ct) at (6.9,2.38) {Cuota / TAE};
+  \node[agente] (cr) at (9.9,2.38) {Coste / Ratio};
+  \node[agente] (rg) at (12.6,2.38) {RAG};
+
+  \draw[flecha] (rt) -- (ct);
+  \draw[flecha] (rt) -- (cr);
+  \draw[flecha] (rt) -- (rg);
+
+  \node[herr, anchor=north, text width=26mm] (t1) at (6.9,2.12)
+      {\texttt{monthly\_payment}, \texttt{apr}\\ \texttt{variable\_rate}, \texttt{euribor}};
+  \node[herr, anchor=north, text width=26mm] (t2) at (9.9,2.12)
+      {\texttt{total\_cost}\\ \texttt{debt\_ratio}};
+  \node[herr, anchor=north, text width=26mm] (t3) at (12.7,2.12)
+      {\texttt{search\_knowledge}};
+
+  \draw[linea] (ct) -- (t1);
+  \draw[linea] (cr) -- (t2);
+  \draw[linea] (rg) -- (t3);
+
+  \node[salida] (s1) at (6.9,1.34) {CUOTA, TAE};
+  \node[salida] (s2) at (9.9,1.34) {COSTE TOTAL, RATIO};
+  \node[salida] (s3) at (12.7,1.34) {LEGAL};
+
+  \draw[linea] (t1.south) -- (s1);
+  \draw[linea] (t2.south) -- (s2);
+  \draw[linea] (t3.south) -- (s3);
+
+  \node[font=\tiny, text=black!60] at (9.9,1.00)
+      {los tres especialistas son el mismo \texttt{ReActAgent} con distintas herramientas y reglas};
+
+\end{tikzpicture}
+\caption{Las dos arquitecturas, ambas con el mismo cerebro de 1,7B y las mismas
+cuatro m\'etricas de salida. En ARCA, una herramienta de siete argumentos las
+devuelve todas a la vez y el modelo tiene que elegir campo; aqu\'i el router elige
+un especialista y cada herramienta devuelve un \'unico n\'umero. La aritm\'etica no
+cambia, porque la ejecuta el mismo \texttt{credit\_math}.}
+\label{fig:arquitectura}
+\end{figure}

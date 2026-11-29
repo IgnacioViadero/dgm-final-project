@@ -1,0 +1,78 @@
+\paragraph{La mejora frente a ARCA.} El resultado principal es el de la
+figura~\ref{fig:exactitud}. El mejor modelo de la fase 1 de ARCA, un Qwen3-0,6B
+sin herramientas, resolv\'ia \textbf{23 de los 90} problemas de test, y el sistema
+con router (C3) resuelve \textbf{89 de esos 90}. El nivel se mantiene en el banco completo: C3 acierta
+\textbf{598 de 600}, el 99,7 \%, y reparte las 600 preguntas sin un solo error. Lo decisivo es d\'onde estaba el agujero: las preguntas de cuota y de TAE,
+que los tres modelos de la fase 1 fallaban siempre con 0 de 23 y 0 de 21, C3 las
+resuelve todas, 150 de 150 en cada tipo. El modelo no ha aprendido a calcular:
+ya no calcula.
+
+El fallo que dominaba ARCA tambi\'en desaparece: en las 1.200 corridas de C1 y C2
+no hubo ni un caso en que el modelo contestara sin llamar antes a una
+herramienta, frente a los 13 de 13 fallos de ese tipo de la fase 2.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.66\textwidth]{exactitud_90}
+\caption{Problemas resueltos correctamente sobre los 90 del conjunto de test,
+los mismos en todas las barras. Las tres grises son la fase 1 de ARCA: un
+\textbf{Qwen3-0,6B sin herramientas}, en sus versiones base, ajustada por
+aprendizaje supervisado (SFT) y entrenada por refuerzo (GRPO). Las cuatro de
+color son las configuraciones C1 a C4, todas con herramientas.}
+\label{fig:exactitud}
+\end{figure}
+
+\paragraph{De d\'onde sale la mejora.} C1 sirve de control. El monol\'itico acierta
+\textbf{597 de 600}, pr\'acticamente lo mismo que C2 (594 de 600) y que C3 (598 de
+600). El McNemar entre las dos primeras da \textbf{p = 0,51}, de modo que su
+diferencia es compatible con el azar, y sus intervalos de Wilson se solapan:
+99,0 \% [97,8 ; 99,5] en C2 y 99,5 \% [98,5 ; 99,8] en C1.
+
+La conclusi\'on, que no es la c\'omoda, es que el salto lo produce el redise\~no de
+las herramientas y no el n\'umero de agentes. Repartir el trabajo entre
+especialistas no mejora por s\'i mismo la exactitud, pero tampoco la empeora: el
+reparto se acierta siempre. Lo que s\'i aporta son otras dos cosas.
+Herramientas m\'as simples: los \textbf{2 \'unicos fallos de ratio del monol\'itico}
+se deben a que su \texttt{monthly\_income} es opcional, frente a ninguno en los
+especialistas, y el mecanismo ya aparec\'ia en la fase 4 de ARCA, donde sin ese
+dato la herramienta devolv\'ia nulo y el modelo calculaba el ratio a mano, sin la
+cuota: 13,64 en vez de 27,79. Y modularidad: el agente legal entra como un
+especialista m\'as. A cambio consume m\'as, 4.155 tokens por pregunta frente a
+3.736.
+
+\paragraph{El modelo peque\~no basta.} Sobre los 90 de test, el Qwen3-1,7B se
+queda entre 89 y 90 aciertos seg\'un la corrida, en C1 y en C2, y el
+Qwen3.8-27B-FP8 alcanza 90 de 90 en las dos arquitecturas, con y sin razonamiento
+expl\'icito. La diferencia est\'a en el coste:
+el grande responde en 2,0 a 5,1 segundos por pregunta frente a los 7,9 a 11,0 del
+peque\~no, pero consume m\'as tokens (6.519 frente a 4.155) y depende de un
+servicio compartido, mientras que el peque\~no ocupa 3,45 GB en la GPU propia. Con
+herramientas bien dise\~nadas, el trabajo lo hacen las herramientas y no el tama\~no
+del modelo. El agente de la fase 4 de ARCA usaba ya este mismo 1,7B y se qued\'o
+en 13 de 23, mientras que el monol\'itico, con ese cerebro sobre la infraestructura
+nueva, llega a 597 de 600: frente a \'el, la mejora es del dise\~no. Frente a la
+fase 1 cambian a la vez el modelo, de 0,6B a 1,7B, y las herramientas. El razonamiento expl\'icito empeoraba al 1,7B en la prueba inicial de
+8 problemas, pero a escala no se aprecia diferencia: C3 lo llevaba activado y
+obtuvo 598 de 600.
+
+\paragraph{Los fallos que quedan.} De las 1.200 corridas de C1 y C2 solo
+fallaron 9, repartidos en tres mecanismos. El m\'as frecuente, con \textbf{6
+casos}, es que la herramienta devuelve el n\'umero correcto y el modelo contesta
+otro: la cifra enviada no aparece en la traza, lo que sugiere que rehace la
+cuenta en lugar de copiarla. El segundo son los \textbf{2 casos} del
+\texttt{monthly\_income} opcional ya descritos, en los que el modelo acab\'o
+pidiendo el dato al usuario en vez de volver a llamar a la herramienta. El
+tercero es un caso en que el modelo repiti\'o la misma llamada hasta agotar los
+pasos.
+
+De ah\'i sale la mejora m\'as rentable, un \textbf{verificador determinista} que
+compare la respuesta final con el campo \texttt{result} de la \'ultima observaci\'on
+y pida un reintento si no coinciden, sin coste de llamadas adicionales. Debe
+compararse contra \texttt{result} y no contra el texto completo, porque varias de
+las cifras err\'oneas eran el tipo nominal, que s\'i aparece en \texttt{inputs}.
+
+\paragraph{Limitaciones y trabajo futuro.} El orquestador env\'ia cada pregunta a
+un \'unico especialista, sin descomponer las compuestas: una que pida la cuota y la
+ley a la vez se contesta solo en parte. El verificador anterior est\'a
+dise\~nado, pero no implementado, y el banco de 23 tareas de la fase 4 sigue sin
+evaluar.

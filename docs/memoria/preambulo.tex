@@ -1,0 +1,61 @@
+% ======================================================================
+%  Preambulo comun de una memoria academica en castellano.
+%  Se carga desde main.tex con \input{preambulo}, ANTES de graphicx y
+%  de multibib: multibib tiene que ver natbib ya cargado.
+% ======================================================================
+
+% --- Idioma y codificacion -------------------------------------------
+% es-tabla: hace que \caption de una tabla diga «Tabla», no «Cuadro».
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+
+% --- Caja de texto ----------------------------------------------------
+% 2,3 cm deja una linea de unos 95 caracteres: comoda de leer y sin
+% rios de espacios en los parrafos justificados.
+\usepackage[a4paper,margin=2.3cm]{geometry}
+
+% --- Matematicas ------------------------------------------------------
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+
+% --- Tablas, listas y tipografia fina ---------------------------------
+% booktabs: reglas horizontales con aire y SIN verticales.
+% microtype: justificado sin huecos; hay que compilar con pdflatex.
+\usepackage{booktabs,array,enumitem,longtable,microtype}
+
+% --- Citas ------------------------------------------------------------
+% numbers: [12]. sort&compress: [3,1,2] sale como [1-3].
+\usepackage[numbers,sort&compress]{natbib}
+
+% --- Enlaces ----------------------------------------------------------
+% hidelinks: enlaces activos pero sin recuadros de color, que al
+% imprimir quedan mal. Va de los ultimos: hyperref parchea mucho.
+\usepackage[hidelinks]{hyperref}
+
+% --- Separacion de parrafos -------------------------------------------
+% Sin sangria y con medio espacio entre parrafos: es el aspecto de
+% informe, no de libro. Las dos lineas van juntas; con solo una de las
+% dos no se distinguen los parrafos.
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.35em}
+\setlist{itemsep=0.1em,topsep=0.2em}
+
+% Margen que TeX puede estirar antes de sacar un Overfull \hbox.
+% Con terminos tecnicos largos y sin partir palabras, hace falta.
+\emergencystretch=3em
+
+% --- Entornos de enunciado --------------------------------------------
+% theoremstyle{definition}: cuerpo en redonda, no en cursiva, que para
+% una definicion larga se lee mejor.
+\theoremstyle{definition}
+\newtheorem{definicion}{Definición}
+\newtheorem{proposicion}{Proposición}
+\theoremstyle{remark}
+\newtheorem*{nota}{Nota}
+
+% --- Atajos matematicos (opcional: quitar lo que no se use) -----------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathcal{N}}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\newcommand{\dist}{\operatorname{d}}
+\newcommand{\diam}{\operatorname{diam}}
