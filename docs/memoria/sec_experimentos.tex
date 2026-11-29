@@ -1,0 +1,44 @@
+\section{Evaluaci\'on y an\'alisis de resultados}
+\label{sec:experimentos}
+
+\paragraph{Banco de problemas.} El banco num\'erico contiene preguntas de los
+cuatro tipos del dominio: cuota mensual, coste total del cr\'edito, TAE y ratio de
+endeudamiento. En total son \textbf{600 problemas}, 150 de cada tipo, repartidos
+en 90 de test y 510 de entrenamiento, sin que los dos ficheros compartan ninguno.
+Los 90 de test son los que resolvi\'o la fase 1 de ARCA, lo que permite comparar
+con los mismos denominadores. Una respuesta es correcta cuando el n\'umero final
+coincide con el esperado con tolerancia de 0,01.
+
+\paragraph{Configuraciones comparadas.} Se midieron cuatro configuraciones, todas
+con las mismas herramientas de c\'alculo.
+
+\textbf{C1, monol\'itico:} un \'unico agente con la herramienta
+\texttt{loan\_metrics}, es decir, la arquitectura de ARCA reconstruida sobre el
+bucle ReAct nuevo y el mismo cerebro Qwen3-1,7B; es el control que separa el
+efecto del redise\~no del de repartir el trabajo.
+\textbf{C2, especialistas:} los dos agentes de c\'alculo con sus herramientas
+nuevas, pero sin router: cada pregunta va al especialista que le toca seg\'un su
+tipo, lo que a\'isla la calidad de los agentes. \textbf{C3, sistema con
+router:} el sistema completo, donde el modelo decide a qu\'e agente va cada
+pregunta, y la \'unica configuraci\'on que mide tambi\'en si el reparto se acierta.
+\textbf{C4, especialistas con el 27B:} C2 con el cerebro grande, para separar el
+efecto del tama\~no del modelo.
+
+Los dos cerebros son el Qwen3-1,7B, en una GPU propia, y el
+\textbf{Qwen3.8-27B-FP8}, el servicio de inferencia compartido de la DGX,
+ejecutado con el razonamiento expl\'icito activado y desactivado.
+
+\paragraph{M\'etricas.} De cada pregunta se registran el acierto, los pasos, los
+tokens, la latencia, si el modelo emiti\'o alguna llamada a herramienta y si
+repiti\'o una ya hecha. La tasa de \guillemotleft no emite tool
+call\guillemotright{} interesa especialmente, por ser el fallo dominante en ARCA.
+En C3 se mide adem\'as el acierto del reparto.
+
+Cada porcentaje se acompa\~na de su intervalo de
+Wilson al 95 \%, que indica entre qu\'e dos valores estar\'ia el acierto real al
+repetir el experimento. Para comparar dos arquitecturas se usa el test de
+McNemar, que solo mira los problemas en que una acierta y la otra falla y dice si
+ese desequilibrio es mayor de lo esperable por azar. La decodificaci\'on es
+\emph{greedy}, pero no da resultados id\'enticos bit a bit en una GPU compartida:
+al repetir la misma configuraci\'on, \textbf{3 de los 90 problemas} cambiaron de
+veredicto, as\'i que las diferencias de uno a cuatro problemas no son reales.

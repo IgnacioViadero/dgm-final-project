@@ -1,0 +1,38 @@
+\section{Definici\'on del problema}
+\label{sec:problema}
+
+El sistema contesta dos clases de preguntas sobre un pr\'estamo al consumo. Las
+primeras piden un n\'umero y son de cuatro tipos: la cuota mensual, el coste total
+del cr\'edito, la tasa anual equivalente (TAE) y el ratio de endeudamiento, que es
+el porcentaje de los ingresos mensuales que se destina a pagar deudas. Las
+segundas son conceptuales o legales: qu\'e significa un t\'ermino o qu\'e derechos
+reconoce la normativa de cr\'edito al consumo. La restricci\'on que
+define el problema es el tama\~no del modelo: el cerebro disponible es un
+Qwen3-1,7B en una GPU propia, por lo que la soluci\'on no puede apoyarse en su
+capacidad aritm\'etica.
+
+\paragraph{El punto de partida: ARCA.} ARCA es el proyecto anterior del equipo
+sobre estos mismos problemas. Su fase 1 parti\'o de un \textbf{Qwen3-0,6B} que
+respond\'ia directamente desde el enunciado, sin herramientas, y la mejor de sus
+tres versiones (base, con ajuste supervisado y con GRPO) resolvi\'o \textbf{23 de
+los 90 problemas} de test. Por tipos, los tres acertaron
+\textbf{0 de 23 preguntas de cuota y 0 de 21 de TAE}, los dos cuya f\'ormula no se
+puede resolver mentalmente: la cuota obliga a elevar un n\'umero a una potencia
+igual al n\'umero de meses, y la TAE no tiene f\'ormula cerrada, sino que hay que
+obtenerla por aproximaciones sucesivas.
+
+En la fase 4, un agente con una herramienta llamada \texttt{loan\_metrics} alcanz\'o
+13 de 23 tareas en su propio banco, ya con un Qwen3-1,7B, el mismo cerebro que
+usa este proyecto, y con el razonamiento expl\'icito activado. Esa cifra es optimista, y el propio informe de ARCA lo
+advierte: las correcciones del bucle que llevaron a ella se hicieron mirando ese
+mismo banco, y la primera ejecuci\'on hab\'ia dado 6 de 23 con ese cerebro y 2 de 23
+con los modelos de 0,6B. Sus fallos no estaban en las cuentas,
+sino en el modo de usar la herramienta, y fueron de tres clases. Al calcular la TAE, el modelo no le pasaba
+la comisi\'on de apertura, con lo que la TAE sal\'ia m\'as baja de lo debido. Cuando
+el tipo ven\'ia dado como el Eur\'ibor m\'as un diferencial, hac\'ia la suma \'el mismo
+dentro del texto en lugar de pedir el tipo ya sumado a una herramienta, y se
+equivocaba. Y a veces contestaba sin llamar a ninguna herramienta.
+
+\paragraph{Objetivo.} Este proyecto desarrolla un sistema multiagente que cubra
+esas dos carencias y que responda con una sola interfaz las preguntas de c\'alculo
+y las legales.

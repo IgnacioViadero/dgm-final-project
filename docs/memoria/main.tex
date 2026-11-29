@@ -1,0 +1,65 @@
+% ======================================================================
+%  Sistema multiagente para el analisis de credito al consumo
+%  Proyecto final - Master en Inteligencia Artificial (ICAI)
+%
+%  Compilacion:
+%      pdflatex main && pdflatex main
+%  (sin bibliografias: el informe tiene un limite de paginas)
+% ======================================================================
+\documentclass[11pt,a4paper]{article}
+
+\input{preambulo}
+
+\usepackage{graphicx}
+\graphicspath{{figuras/}}
+\usepackage{caption}
+
+% La figura de arquitectura es un esquema, no datos: se dibuja aqui en
+% lugar de incrustarla como imagen, asi su letra es la del documento.
+% titling: solo para quitar los 2em en blanco que article deja sobre el
+% titulo. No cambia ni el cuerpo de letra ni los margenes.
+\usepackage{titling}
+\setlength{\droptitle}{-7em}
+
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+
+% Pies de figura algo mas pequenos: con dos figuras en pocas
+% paginas, el pie no debe competir con el cuerpo.
+\captionsetup{font=small,labelfont=bf}
+
+\title{Sistema multiagente para el an\'alisis de cr\'edito al consumo}
+\author{
+    \large
+    \makebox[6.8cm][c]{%
+        \shortstack{Jaime Pedrosa Comino \\
+        \small \texttt{jpedrosacomino@alu.icai.comillas.edu}}%
+    }
+    \hspace{0.6cm}
+    \makebox[6.8cm][c]{%
+        \shortstack{Guzm\'an Ignacio P\'erez Ibarz \\
+        \small \texttt{guzmanperez@alu.icai.comillas.edu}}%
+    }
+    \\[0.3em]
+    \makebox[6.8cm][c]{%
+        \shortstack{Ignacio Viadero Canduela \\
+        \small \texttt{202206059@alu.comillas.edu}}%
+    }
+    \\[0.3em]
+    {\small Proyecto Final -- Modelos Generativos Profundos} \\
+    {\small M\'aster en Inteligencia Artificial, Universidad Pontificia Comillas (ICAI), Madrid} \\[0.6em]
+    {\normalsize Noviembre de 2026}
+}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-5.4em}
+
+\input{sec_problema}
+\input{sec_sistema}
+\input{sec_experimentos}
+\input{sec_resultados}
+
+
+\end{document}
