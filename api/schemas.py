@@ -137,3 +137,25 @@ class AgentResponse(BaseModel):
     succeeded: bool = True
     model: str = ""
     tokens_used: int = 0
+
+
+# ------------------------------------------------------------------- chat (web demo)
+
+
+class ChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(..., min_length=1)
+
+
+class ChatRequest(BaseModel):
+    messages: list[ChatMessage] = Field(..., min_length=1)
+    max_steps: int = Field(default=6, ge=1, le=50)
+
+
+class ChatResponse(BaseModel):
+    answer: str
+    agent: str = ""
+    n_steps: int = 0
+    tokens_used: int = 0
+    succeeded: bool = True
+    sources: list[str] = Field(default_factory=list)

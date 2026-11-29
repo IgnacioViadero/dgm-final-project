@@ -15,17 +15,21 @@ and you can hand it in incrementally.
 from __future__ import annotations
 
 import logging
+import threading
 import time
+from pathlib import Path
 
 import uvicorn
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, FileResponse
 
 from agent_core.config import load_env
 from api.backends import Backends, env
 from api.schemas import (
     AgentRequest,
     AgentResponse,
+    ChatRequest,
+    ChatResponse,
     HealthResponse,
     RagRequest,
     RagResponse,
@@ -44,11 +48,17 @@ app = FastAPI(
     title="ARCA · Agente con Razonamiento, Conocimiento y Acción",
     description=(
         "API de evaluación de la práctica final de Modelos Generativos Profundos (MIA, ICAI). "
-        "Un endpoint por fase: /reasoning, /tools, /rag y /agent."
+        "Un endpoint por fase: /reasoning, /tools, /rag y /agent. "
+        "Además, /chat alimenta la demo web del sistema multiagente."
     ),
     version="0.1.0",
 )
 backends = Backends()
+
+LANDING = Path(__file__).resolve().parent.parent / "web" / "index.html"
+
+# The orchestrator keeps state (last_decision): one chat question at a time.
+CHAT_LOCK = threading.Lock()
 
 
 def _run(phase: str, loader, call):
@@ -74,6 +84,12 @@ def _not_ready(phase: str, exc: Exception) -> HTTPException:
             "hint": "See the README of the corresponding folder for what is expected.",
         },
     )
+
+
+def _split_sources(text: str) -> tuple[str, list[str]]:
+    """Separate the answer body from the trailing 'Fuentes: a.pdf, b.pdf' line."""
+    body, _, rest = (text or "").partition("Fuentes:")
+    return body.strip(), [s.strip() for s in rest.split(",") if s.strip()]
 
 
 @app.get("/", include_in_schema=False)
@@ -129,6 +145,30 @@ def agent(request: AgentRequest):
         backends.agent,
         lambda a: a.run(request.task, max_steps=request.max_steps, brain=request.brain),
     )
+
+
+@app.post("/chat", response_model=ChatResponse, tags=["demo web"])
+def chat(request: ChatRequest):
+    """Web demo chat: question -> router -> specialist agent -> answer with sources."""
+    questions = [m.content for m in request.messages if m.role == "user"]
+    if not questions:
+        raise HTTPException(status_code=422, detail="Falta un mensaje del usuario.")
+
+    def call(orchestrator):
+        with CHAT_LOCK:
+            response = orchestrator.run(questions[-1], max_steps=request.max_steps)
+            decision = getattr(orchestrator, "last_decision", None)
+        answer, sources = _split_sources(response.final_answer)
+        return ChatResponse(
+            answer=answer,
+            agent=getattr(decision, "agent", ""),
+            n_steps=response.n_steps,
+            tokens_used=response.tokens_used,
+            succeeded=bool(response.succeeded),
+            sources=sources,
+        )
+
+    return _run("agent", backends.agent, call)
 
 
 def main() -> None:

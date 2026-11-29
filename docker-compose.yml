@@ -54,3 +54,22 @@ services:
     command: bash
     stdin_open: true
     tty: true
+
+  chat-api:
+    <<: *arca
+    command: uvicorn api.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "${CHAT_API_PORT:-8001}:8000"
+
+  chat-web:
+    image: dgm-arca:latest
+    working_dir: /app
+    volumes:
+      - ./:/app
+    command: streamlit run frontend/app.py --server.port 8501 --server.address 0.0.0.0
+    environment:
+      - API_URL=http://chat-api:8000
+    ports:
+      - "${CHAT_WEB_PORT:-8501}:8501"
+    depends_on:
+      - chat-api
